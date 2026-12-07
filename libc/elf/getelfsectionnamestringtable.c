@@ -28,5 +28,7 @@
  */
 char *GetElfSectionNameStringTable(const Elf64_Ehdr *elf, size_t mapsize) {
   return GetElfSectionAddress(
-      elf, mapsize, GetElfSectionHeaderAddress(elf, mapsize, elf->e_shstrndx));
+      elf, mapsize,
+      GetElfSectionHeader(elf, mapsize,
+                          GetElfSectionNameStringTableIndex(elf, mapsize)));
 }

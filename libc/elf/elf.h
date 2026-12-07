@@ -18,12 +18,15 @@ Elf64_Sym *GetElfSymbols(const Elf64_Ehdr *, size_t, int, Elf64_Xword *);
 Elf64_Shdr *GetElfSymbolTable(const Elf64_Ehdr *, size_t, int, Elf64_Xword *);
 Elf64_Phdr *GetElfProgramHeaderAddress(const Elf64_Ehdr *, size_t, Elf64_Half);
 Elf64_Shdr *GetElfSectionHeaderAddress(const Elf64_Ehdr *, size_t, Elf64_Half);
+Elf64_Shdr *GetElfSectionHeader(const Elf64_Ehdr *, size_t, Elf64_Word);
+Elf64_Word GetElfSectionCount(const Elf64_Ehdr *, size_t);
 Elf64_Shdr *FindElfSectionByName(const Elf64_Ehdr *, size_t, char *, const char *);
 char *GetElfString(const Elf64_Ehdr *, size_t, const char *, Elf64_Word);
 void *GetElfSectionAddress(const Elf64_Ehdr *, size_t, const Elf64_Shdr *);
 void *GetElfSegmentAddress(const Elf64_Ehdr *, size_t, const Elf64_Phdr *);
 char *GetElfSectionName(const Elf64_Ehdr *, size_t, const Elf64_Shdr *);
 char *GetElfSectionNameStringTable(const Elf64_Ehdr *, size_t);
+Elf64_Word GetElfSectionNameStringTableIndex(const Elf64_Ehdr *, size_t);
 
 COSMOPOLITAN_C_END_
 #endif /* _COSMO_SOURCE */
