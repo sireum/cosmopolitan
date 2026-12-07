@@ -63,10 +63,10 @@ Elf64_Shdr *GetElfSymbolTable(const Elf64_Ehdr *elf,  //
                               size_t mapsize,         //
                               int section_type,       //
                               Elf64_Xword *out_count) {
-  int i;
+  Elf64_Word i;
   Elf64_Shdr *shdr;
-  for (i = elf->e_shnum; i > 0; --i) {
-    if ((shdr = GetElfSectionHeaderAddress(elf, mapsize, i - 1)) &&  //
+  for (i = GetElfSectionCount(elf, mapsize); i > 0; --i) {
+    if ((shdr = GetElfSectionHeader(elf, mapsize, i - 1)) &&  //
         shdr->sh_entsize == sizeof(Elf64_Sym) &&                     //
         shdr->sh_type == section_type) {
       if (out_count) {
