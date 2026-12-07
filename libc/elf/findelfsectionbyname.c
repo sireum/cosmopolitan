@@ -30,12 +30,13 @@
  */
 Elf64_Shdr *FindElfSectionByName(const Elf64_Ehdr *elf, size_t mapsize,
                                  char *shdrstrtab, const char *name) {
-  long i;
+  Elf64_Word i, n;
   Elf64_Shdr *shdr;
   const char *secname;
   if (shdrstrtab) {
-    for (i = 0; i < elf->e_shnum; ++i) {
-      if ((shdr = GetElfSectionHeaderAddress(elf, mapsize, i)) &&
+    n = GetElfSectionCount(elf, mapsize);
+    for (i = 0; i < n; ++i) {
+      if ((shdr = GetElfSectionHeader(elf, mapsize, i)) &&
           (secname = GetElfString(elf, mapsize, shdrstrtab, shdr->sh_name)) &&
           !strcmp(name, secname)) {
         return shdr;

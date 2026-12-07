@@ -65,6 +65,8 @@ static Elf64_Sym *syms;
 static Elf64_Ehdr *elf;
 static const char *epath;
 static Elf64_Xword symcount;
+static Elf64_Word *symshndx;
+static Elf64_Xword symshndxcount;
 
 [[noreturn]] static void Die(const char *reason) {
   tinyprint(2, epath, ": ", reason, "\n", NULL);
@@ -218,6 +220,39 @@ static unsigned char *CoalesceNops(unsigned char *p, const unsigned char *e) {
   return p;
 }
 
+// Finds the SHT_SYMTAB_SHNDX table holding the section index of each
+// symbol whose st_shndx is SHN_XINDEX.
+static void GetSymbolSectionIndexes(void) {
+  Elf64_Word i, n, symtab_index;
+  Elf64_Shdr *symtab_shdr, *shdr;
+  symshndx = 0;
+  symshndxcount = 0;
+  if (!(symtab_shdr = GetElfSymbolTable(elf, esize, SHT_SYMTAB, 0)))
+    Die("symbol table section header not found");
+  symtab_index =
+      ((char *)symtab_shdr - ((char *)elf + elf->e_shoff)) / elf->e_shentsize;
+  n = GetElfSectionCount(elf, esize);
+  for (i = 0; i < n; ++i) {
+    if ((shdr = GetElfSectionHeader(elf, esize, i)) &&
+        shdr->sh_type == SHT_SYMTAB_SHNDX && shdr->sh_link == symtab_index) {
+      if (!(symshndx = GetElfSectionAddress(elf, esize, shdr)))
+        Die("elf extended section index table overflow");
+      symshndxcount = shdr->sh_size / sizeof(Elf64_Word);
+      return;
+    }
+  }
+}
+
+// Returns header of section defining symbol i, or null if its section
+// index is reserved, e.g. SHN_ABS. SHN_UNDEF yields section zero.
+static Elf64_Shdr *GetSymbolSection(Elf64_Xword i) {
+  if (syms[i].st_shndx != SHN_XINDEX)
+    return GetElfSectionHeaderAddress(elf, esize, syms[i].st_shndx);
+  if (i >= symshndxcount)
+    Die("elf symbol lacks extended section index");
+  return GetElfSectionHeader(elf, esize, symshndx[i]);
+}
+
 static void CheckPrivilegedCrossReferences(void) {
   unsigned long x;
   const char *secname;
@@ -238,7 +273,7 @@ static void CheckPrivilegedCrossReferences(void) {
       continue;
     if (!syms[x].st_shndx)
       continue;
-    if ((shdr = GetElfSectionHeaderAddress(elf, esize, syms[x].st_shndx))) {
+    if ((shdr = GetSymbolSection(x))) {
       if (~shdr->sh_flags & SHF_EXECINSTR)
         continue;  // data reference
       if ((secname = GetElfString(elf, esize, secstrs, shdr->sh_name)) &&
@@ -256,11 +291,12 @@ static void CheckPrivilegedCrossReferences(void) {
 
 // Modify ARM64 code to use x28 for TLS rather than tpidr_el0.
 static void RewriteTlsCodeArm64(void) {
-  int i;
+  Elf64_Word i, n;
   Elf64_Shdr *shdr;
   uint32_t *p, *pe;
-  for (i = 0; i < elf->e_shnum; ++i) {
-    if (!(shdr = GetElfSectionHeaderAddress(elf, esize, i)))
+  n = GetElfSectionCount(elf, esize);
+  for (i = 0; i < n; ++i) {
+    if (!(shdr = GetElfSectionHeader(elf, esize, i)))
       Die("elf header overflow #1");
     if (shdr->sh_type == SHT_PROGBITS &&  //
         (shdr->sh_flags & SHF_ALLOC) &&   //
@@ -304,7 +340,7 @@ static void OptimizePatchableFunctionEntries(void) {
         continue;
       if (ELF64_ST_TYPE(syms[i].st_info) != STT_FUNC)
         continue;
-      if (!(shdr = GetElfSectionHeaderAddress(elf, esize, syms[i].st_shndx)))
+      if (!(shdr = GetSymbolSection(i)))
         Die("elf header overflow #3");
       if (shdr->sh_type != SHT_PROGBITS)
         continue;
@@ -409,11 +445,11 @@ static void GenerateIfuncInit(void) {
   Elf64_Word symtab_shdr_index =
       ((char *)symtab_shdr - ((char *)elf + elf->e_shoff)) / elf->e_shentsize;
   for (Elf64_Xword i = 0; i < symcount; ++i) {
+    if (ELF64_ST_TYPE(syms[i].st_info) != STT_GNU_IFUNC)
+      continue;
     if (syms[i].st_shndx == SHN_UNDEF)
       continue;
-    if (syms[i].st_shndx >= SHN_LORESERVE)
-      continue;
-    if (ELF64_ST_TYPE(syms[i].st_info) != STT_GNU_IFUNC)
+    if (!GetSymbolSection(i))
       continue;
     if (!(name = GetElfString(elf, esize, symstrs, syms[i].st_name)))
       Die("could not get symbol name of ifunc");
@@ -423,13 +459,14 @@ static void GenerateIfuncInit(void) {
         sizeof(resolver_name))
       Die("ifunc name too long");
     Elf64_Xword function_sym_index = i;
+    Elf64_Shdr *function_shdr = GetSymbolSection(i);
     Elf64_Xword resolver_sym_index = -1;
     for (Elf64_Xword i = 0; i < symcount; ++i) {
+      if (ELF64_ST_TYPE(syms[i].st_info) != STT_FUNC)
+        continue;
       if (syms[i].st_shndx == SHN_UNDEF)
         continue;
-      if (syms[i].st_shndx >= SHN_LORESERVE)
-        continue;
-      if (ELF64_ST_TYPE(syms[i].st_info) != STT_FUNC)
+      if (!GetSymbolSection(i))
         continue;
       if (!(s = GetElfString(elf, esize, symstrs, syms[i].st_name)))
         continue;
@@ -470,7 +507,7 @@ static void GenerateIfuncInit(void) {
     for (Elf64_Xword i = 0; i < symcount; ++i) {
       if (i == function_sym_index ||
           (ELF64_ST_TYPE(syms[i].st_info) == STT_GNU_IFUNC &&
-           syms[i].st_shndx == syms[function_sym_index].st_shndx &&
+           GetSymbolSection(i) == function_shdr &&
            syms[i].st_value == syms[function_sym_index].st_value)) {
         if (code_i + sizeof(chunk2) > sizeof(code) ||
             relas_i + 1 > ARRAYLEN(relas))
@@ -498,14 +535,22 @@ static void GenerateIfuncInit(void) {
 
   // prepare to mutate elf
   // remap file so it has more space
-  if (elf->e_shnum + 2 > 65535)
+  Elf64_Word shnum = GetElfSectionCount(elf, esize);
+  Elf64_Word shstrndx = GetElfSectionNameStringTableIndex(elf, esize);
+  Elf64_Shdr *shdrstr_shdr = GetElfSectionHeader(elf, esize, shstrndx);
+  if (!shdrstr_shdr)
+    Die("missing elf section string table");
+  if (shnum > UINT32_MAX - 2)
     Die("too many sections");
-  size_t reserve_size = esize + 32 * 1024 * 1024;
+  size_t reserve_size = esize + shdrstr_shdr->sh_size + sizeof(IFUNC_SECTION) +
+                        sizeof(".rela" IFUNC_SECTION) + 1 +
+                        alignof(Elf64_Shdr) +
+                        ((size_t)shnum + 2) * elf->e_shentsize + 64 +
+                        sizeof(relas) + 64 + sizeof(code);
   elf = Realloc(elf, reserve_size);
 
   // duplicate section name strings table to end of file
-  Elf64_Shdr *shdrstr_shdr = (Elf64_Shdr *)((char *)elf + elf->e_shoff +
-                                            elf->e_shstrndx * elf->e_shentsize);
+  shdrstr_shdr = GetElfSectionHeader(elf, esize, shstrndx);
   memcpy((char *)elf + esize, (char *)elf + shdrstr_shdr->sh_offset,
          shdrstr_shdr->sh_size);
   shdrstr_shdr->sh_offset = esize;
@@ -528,14 +573,14 @@ static void GenerateIfuncInit(void) {
   // duplicate section headers to end of file
   esize = (esize + alignof(Elf64_Shdr) - 1) & -alignof(Elf64_Shdr);
   memcpy((char *)elf + esize, (char *)elf + elf->e_shoff,
-         elf->e_shnum * elf->e_shentsize);
+         (size_t)shnum * elf->e_shentsize);
   elf->e_shoff = esize;
-  esize += elf->e_shnum * elf->e_shentsize;
-  unassert(esize == elf->e_shoff + elf->e_shnum * elf->e_shentsize);
+  esize += (size_t)shnum * elf->e_shentsize;
+  unassert(esize == elf->e_shoff + (size_t)shnum * elf->e_shentsize);
 
   // append code section header
   Elf64_Shdr *code_shdr = (Elf64_Shdr *)((char *)elf + esize);
-  Elf64_Word code_shdr_index = elf->e_shnum++;
+  Elf64_Word code_shdr_index = shnum;
   esize += elf->e_shentsize;
   code_shdr->sh_name = code_section_name_offset;
   code_shdr->sh_type = SHT_PROGBITS;
@@ -559,7 +604,12 @@ static void GenerateIfuncInit(void) {
   rela_shdr->sh_entsize = sizeof(Elf64_Rela);
   rela_shdr->sh_addralign = alignof(Elf64_Rela);
   rela_shdr->sh_size = relas_i * sizeof(Elf64_Rela);
-  elf->e_shnum++;
+  if (shnum + 2 < SHN_LORESERVE) {
+    elf->e_shnum = shnum + 2;
+  } else {
+    ((Elf64_Shdr *)((char *)elf + elf->e_shoff))->sh_size = shnum + 2;
+    elf->e_shnum = 0;
+  }
 
   // append relas
   esize = (esize + 63) & -64;
@@ -584,7 +634,8 @@ static void GenerateIfuncInit(void) {
 // which means we can delete the broken rela sections in the elf binary.
 static void PurgeIfuncSections(void) {
   Elf64_Shdr *shdrs = (Elf64_Shdr *)((char *)elf + elf->e_shoff);
-  for (Elf64_Word i = 0; i < elf->e_shnum; ++i) {
+  Elf64_Word n = GetElfSectionCount(elf, esize);
+  for (Elf64_Word i = 0; i < n; ++i) {
     char *name;
     if (shdrs[i].sh_type == SHT_RELA ||
         ((name = GetElfSectionName(elf, esize, shdrs + i)) &&
@@ -608,6 +659,7 @@ static void FixupObject(void) {
       Die("not an elf64 binary");
     if (!(syms = GetElfSymbols(elf, esize, SHT_SYMTAB, &symcount)))
       Die("missing elf symbol table");
+    GetSymbolSectionIndexes();
     if (!(secstrs = GetElfSectionNameStringTable(elf, esize)))
       Die("missing elf section string table");
     if (!(symstrs = GetElfStringTable(elf, esize, ".strtab")))

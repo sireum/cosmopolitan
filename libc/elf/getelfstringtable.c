@@ -39,11 +39,12 @@
 char *GetElfStringTable(const Elf64_Ehdr *elf,  //
                         size_t mapsize,         //
                         const char *section_name) {
-  int i;
+  Elf64_Word i, n;
   char *name;
   const Elf64_Shdr *shdr;
-  for (i = 0; i < elf->e_shnum; ++i) {
-    if ((shdr = GetElfSectionHeaderAddress(elf, mapsize, i)) &&
+  n = GetElfSectionCount(elf, mapsize);
+  for (i = 0; i < n; ++i) {
+    if ((shdr = GetElfSectionHeader(elf, mapsize, i)) &&
         shdr->sh_type == SHT_STRTAB &&
         (name = GetElfSectionName(elf, mapsize, shdr)) &&
         (!section_name || !strcmp(name, section_name))) {

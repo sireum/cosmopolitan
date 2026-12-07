@@ -96,7 +96,9 @@ The `Sireum Cosmocc` workflow bootstraps from the upstream
 x86-64 and AArch64 targets using the pinned Superconfigure recipe and
 the Windows memory-mapping patch. The packaging job verifies the
 checksums of both job artifacts, builds the Cosmopolitan libraries and
-tools from the selected fork source, and packages the SDK. The SDK includes
+tools from the selected fork source, and packages the SDK. It then builds
+and runs probes, including a unit with more than 65,279 sections, whose
+objects need extended ELF section numbering. The SDK includes
 the recipe pins, patch, and licenses under `share/sireum-cosmopolitan/cc1-rebuild/`.
 
 The release ZIP uses paths relative to the SDK root and stores file aliases
