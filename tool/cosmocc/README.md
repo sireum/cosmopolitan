@@ -92,31 +92,27 @@ details on usage, run the `assimilate -h` command.
 ## Sireum fork releases
 
 The `Sireum Cosmocc` workflow bootstraps from the upstream
-`cosmocc-4.0.2.zip`. Two jobs build GCC 14.1.0 C front ends for the
-x86-64 and AArch64 targets using the pinned Superconfigure recipe and
-the Windows memory-mapping patch. The packaging job verifies the
-checksums of both job artifacts, builds the Cosmopolitan libraries and
-tools from the selected fork source, and packages the SDK. It then builds
-and runs probes, including a unit with more than 65,279 sections, whose
-objects need extended ELF section numbering. The SDK includes
-the recipe pins, patch, and licenses under `share/sireum-cosmopolitan/cc1-rebuild/`.
+`cosmocc-5.0.0.zip` and keeps its GCC 16.2.0 front ends. Their embedded
+runtime already refuses a Windows unmap that would split an allocation,
+so the front ends are no longer rebuilt. The packaging job builds the
+Cosmopolitan libraries and tools from the selected fork source and
+packages the SDK. It then builds and runs probes, including a unit with
+more than 65,279 sections, whose objects need extended ELF section
+numbering.
 
 The release ZIP uses paths relative to the SDK root and stores file aliases
 with their target bytes so native Windows installations can extract them.
 
 Tag a commit on `sireum` that contains this workflow using
 `cosmocc-<upstream-version>-<upstream-base-sha>-sireum.<revision>`.
-For example, `cosmocc-4.0.2-6d26dd25-sireum.8` produces
-`cosmocc-4.0.2-6d26dd25-sireum.8.zip` and its `.sha256` file.
+For example, `cosmocc-5.0.0-a520dc7b-sireum.1` produces
+`cosmocc-5.0.0-a520dc7b-sireum.1.zip` and its `.sha256` file.
 Pushing the tag builds the SDK and creates a draft release with both
 files attached. Qualify the ZIP attached to the draft, then publish that
 draft from the Releases page.
 
-On Linux, with APE and AArch64 execution available and `/zip` writable
-by the build user, run
-`tool/cosmocc/rebuild-sireum-cc1.sh TARGET BOOTSTRAP_ZIP CC1_DIRECTORY`
-once for each target. Then run
-`tool/cosmocc/package-sireum.sh BOOTSTRAP_ZIP CC1_DIRECTORY OUTPUT_ZIP`
+On Linux, with APE execution available, run
+`tool/cosmocc/package-sireum.sh BOOTSTRAP_ZIP OUTPUT_ZIP`
 with `bsdtar` installed. A push to a `sireum-cc1-build-*` branch or a
 manual workflow run uploads the SDK for qualification as an Actions
 artifact.
