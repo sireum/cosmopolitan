@@ -102,6 +102,8 @@ numbering.
 
 The release ZIP uses paths relative to the SDK root and stores file aliases
 with their target bytes so native Windows installations can extract them.
+Its root `sireum-sdk.sha256` lists the SHA-256 of every SDK file; Sireum
+builds use it as the SDK identity in their caches.
 
 Tag a commit on `sireum` that contains this workflow using
 `cosmocc-<upstream-version>-<upstream-base-sha>-sireum.<revision>`.

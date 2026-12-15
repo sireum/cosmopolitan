@@ -105,6 +105,12 @@ while IFS= read -r -d '' link; do
   fi
 done <"$work/links"
 
+# Builds key a Cosmopolitan SDK on this content manifest, not on its driver script.
+(cd "$sdk" && find . -type f ! -path ./sireum-sdk.sha256 -print0 | LC_ALL=C sort -z |
+  xargs -0 sha256sum) >"$work/sireum-sdk.sha256"
+mv -T "$work/sireum-sdk.sha256" "$sdk/sireum-sdk.sha256"
+(cd "$sdk" && sha256sum --quiet --check sireum-sdk.sha256)
+
 cd "$sdk"
 shopt -s dotglob
 bsdtar -a -L -cf "$work/cosmocc.zip" -- *
