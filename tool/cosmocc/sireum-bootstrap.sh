@@ -1,7 +1,7 @@
 stage_stock_toolchain() {
   local archive=$1 bootstrap=$2 sdk=$3 arch archive_path lib
   printf '%s  %s\n' \
-    a452a98100902479a8f36eda9c2b5f99556784127799609b01bb4cffc345efe0 "$archive" |
+    5b315854a1700760dbb9bd4b0278e924b55cbc368d233cce429c7e6d0ea2ca69 "$archive" |
     sha256sum --check --strict
   unzip -q "$archive" -d "$bootstrap"
 

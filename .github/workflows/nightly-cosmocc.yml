@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 env:
-  BOOTSTRAP_URL: https://github.com/jart/cosmopolitan/releases/download/5.0.0/cosmocc-5.0.0.zip
+  BOOTSTRAP_URL: https://github.com/jart/cosmopolitan/releases/download/5.1.0/cosmocc-5.1.0.zip
 
 defaults:
   run:
@@ -106,4 +106,4 @@ jobs:
           test "$tagged_commit" = "$SOURCE_COMMIT"
           gh release create "$GITHUB_REF_NAME" "$ARCHIVE" "$ARCHIVE.sha256" \
             --repo "$GITHUB_REPOSITORY" --verify-tag --draft --title "$GITHUB_REF_NAME" \
-            --notes "Sireum Cosmocc SDK built from $SOURCE_COMMIT with the stock GCC 16.2.0 front ends from cosmocc 5.0.0."
+            --notes "Sireum Cosmocc SDK built from $SOURCE_COMMIT with the stock GCC 16.2.0 front ends from cosmocc 5.1.0."

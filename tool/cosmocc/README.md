@@ -92,7 +92,7 @@ details on usage, run the `assimilate -h` command.
 ## Sireum fork releases
 
 The `Sireum Cosmocc` workflow bootstraps from the upstream
-`cosmocc-5.0.0.zip` and keeps its GCC 16.2.0 front ends. Their embedded
+`cosmocc-5.1.0.zip` and keeps its GCC 16.2.0 front ends. Their embedded
 runtime already refuses a Windows unmap that would split an allocation,
 so the front ends are no longer rebuilt. The packaging job builds the
 Cosmopolitan libraries and tools from the selected fork source and
@@ -105,8 +105,8 @@ with their target bytes so native Windows installations can extract them.
 
 Tag a commit on `sireum` that contains this workflow using
 `cosmocc-<upstream-version>-<upstream-base-sha>-sireum.<revision>`.
-For example, `cosmocc-5.0.0-a520dc7b-sireum.1` produces
-`cosmocc-5.0.0-a520dc7b-sireum.1.zip` and its `.sha256` file.
+For example, `cosmocc-5.1.0-3b5cef4a-sireum.1` produces
+`cosmocc-5.1.0-3b5cef4a-sireum.1.zip` and its `.sha256` file.
 Pushing the tag builds the SDK and creates a draft release with both
 files attached. Qualify the ZIP attached to the draft, then publish that
 draft from the Releases page.
