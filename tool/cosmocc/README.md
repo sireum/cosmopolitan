@@ -105,8 +105,8 @@ with their target bytes so native Windows installations can extract them.
 
 Tag a commit on `sireum` that contains this workflow using
 `cosmocc-<upstream-version>-<upstream-base-sha>-sireum.<revision>`.
-For example, `cosmocc-5.1.0-3b5cef4a-sireum.1` produces
-`cosmocc-5.1.0-3b5cef4a-sireum.1.zip` and its `.sha256` file.
+For example, `cosmocc-5.1.0-b4abb844-sireum.1` produces
+`cosmocc-5.1.0-b4abb844-sireum.1.zip` and its `.sha256` file.
 Pushing the tag builds the SDK and creates a draft release with both
 files attached. Qualify the ZIP attached to the draft, then publish that
 draft from the Releases page.

@@ -11,7 +11,7 @@ TMPDIR=${TMPDIR:-/tmp}
 if [ "$1" = "--version" ]; then
 cat <<EOF
 $PROG (GCC) $GCC_VERSION
-Cosmopolitan Libc 5.1.0-3b5cef4a-sireum.1
+Cosmopolitan Libc 5.1.0-b4abb844-sireum.1
 Copyright (c) 2026 Justin Alexander Roberts Tunney
 Cosmopolitan Libc and LLVM libcxx/compiler-rt are subject to non-GPL
 notice licenses, e.g. ISC, MIT, etc. Your compiled programs must embed
