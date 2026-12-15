@@ -40,6 +40,25 @@ test -s "$work/.aarch64/probe.gcno"
 "$sdk/bin/cosmocc" "$work/probe.c" -o "$work/probe.com"
 "$work/probe.com"
 
+# A TLS getter stands in for a flag-preserving mov, so it must keep the caller's flags.
+cat >"$work/tlsflags.c" <<'TLSFLAGS'
+_Thread_local int tls_probe = 1;
+int main(void) {
+#ifdef __x86_64__
+  unsigned char zf, cf;
+  __asm__ volatile("or\t$1,%%eax\n\tstc\n\tcall\t__get_tls_r8\n\tsetz\t%0\n\tsetc\t%1"
+                   : "=r"(zf), "=r"(cf) : : "rax", "r8", "cc", "memory");
+  if (zf != 0 || cf != 1) return 1;
+  __asm__ volatile("xor\t%%eax,%%eax\n\tclc\n\tcall\t__get_tls_rdx\n\tsetz\t%0\n\tsetc\t%1"
+                   : "=r"(zf), "=r"(cf) : : "rax", "rdx", "cc", "memory");
+  if (zf != 1 || cf != 0) return 2;
+#endif
+  return tls_probe - 1;
+}
+TLSFLAGS
+"$sdk/bin/cosmocc" -O2 -mno-red-zone "$work/tlsflags.c" -o "$work/tlsflags.com"
+"$work/tlsflags.com"
+
 # Objects with 65,280 or more sections use extended section numbering.
 functions=17000
 awk -v n="$functions" 'BEGIN {
